@@ -2,7 +2,6 @@ node_modules
 
 # Output
 .output
-.vercel
 .netlify
 .wrangler
 .cloudflare
@@ -22,3 +21,4 @@ Thumbs.db
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+.dev.vars*

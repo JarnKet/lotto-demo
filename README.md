@@ -24,40 +24,61 @@ browser ──form──► this server ──signed POST /v1/orders──► Lo
   `X-LP-Timestamp`, `X-LP-Signature`. It only runs on the server.
 - Each sale gets a fresh `agentOrderRef` (`DEMO-<uuid>`) **before** the call. Retries on a
   timeout or 5xx reuse the same ref, so one click can never sell two tickets.
+- Signing uses Web Crypto (`src/lib/server/crypto.ts`), so it runs on Cloudflare Workers
+  without the `nodejs_compat` flag.
 - The order page polls `GET /v1/orders/{id}` every 4 s until a terminal status. A real agent
   would use the notifier socket and a database instead; this demo keeps no database at all.
   History comes from `GET /v1/orders?customerId=…`.
 
 ## Pages
 
-| Path | What |
-|---|---|
-| `/` | Current draw, buy form (up to 5 numbers) |
+| Path                | What                                                 |
+| ------------------- | ---------------------------------------------------- |
+| `/`                 | Current draw, buy form (up to 5 numbers)             |
 | `/orders/{orderId}` | Order status, items, payments, event trail, raw JSON |
-| `/return` | Where the checkout sends the buyer back |
-| `/history` | Orders by phone number |
-| `/results` | Recent draw results |
-| `/login` | Password gate (`DEMO_PASSWORD`) |
+| `/return`           | Where the checkout sends the buyer back              |
+| `/history`          | Orders by phone number                               |
+| `/results`          | Recent draw results                                  |
+| `/login`            | Password gate (`DEMO_PASSWORD`)                      |
 
 ## Configuration
 
-All settings are **server-only** environment variables (`src/env.ts`). None reaches the browser,
-and none belongs in git. See `.env.example`.
+All settings are **server-only** (`src/env.ts`). None reaches the browser, and no secret belongs
+in git: this repository is public.
 
-| Variable | |
-|---|---|
-| `LP_BASE_URL` | `https://uatlotlinkpay.lotlink.la` for testing. A production URL reserves real tickets; the site shows a red banner when it is not pointed at UAT. |
-| `LP_KEY_ID` | Agent API key id |
-| `LP_SECRET` | Agent API secret |
-| `DEMO_PASSWORD` | Password for the whole site. Always set it on a public deployment. |
+| Variable        | Where                                 |                                                                                                                             |
+| --------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `LP_BASE_URL`   | `cloudflare.config.ts` (text binding) | `https://uatlotlinkpay.lotlink.la`. A production URL reserves real tickets; the site shows a red banner when it is not UAT. |
+| `LP_KEY_ID`     | Cloudflare dashboard, type **Secret** | Agent API key id                                                                                                            |
+| `LP_SECRET`     | Cloudflare dashboard, type **Secret** | Agent API secret                                                                                                            |
+| `DEMO_PASSWORD` | Cloudflare dashboard, type **Secret** | Password for the whole site. Always set it.                                                                                 |
+
+Secrets are set on the Worker under **Settings > Variables and Secrets** and survive every deploy.
+
+## Deploy (Cloudflare Workers)
+
+The Worker is `lotto-demo`, served on the custom domain `lotto.jarnket.com` (declared in
+`cloudflare.config.ts`, so the DNS record is created on deploy).
+
+Workers Builds (Cloudflare dashboard, connected to this repo) builds every push to `main`:
+
+- Build command: `npm run build`
+- Deploy command: `npm run deploy` (`cf deploy --prebuilt`)
+
+By hand: `npm run build && npx cf login && npm run deploy`.
 
 ## Develop
 
 ```sh
 npm install
-cp .env.example .env   # fill in
+cp .env.example .dev.vars   # fill in; .dev.vars is gitignored
 npm run dev
 npm run check
 ```
 
-Stack: SvelteKit 3, Svelte 5, Tailwind 4, `@sveltejs/adapter-vercel` (region `sin1`).
+For local runs the secrets must also be declared in `cloudflare.config.ts` with
+`bindings.secret()`, or the Worker will not see them. They are left out of the committed file so
+that a first deploy never fails on a secret that is not set yet.
+
+Stack: SvelteKit 3, Svelte 5, Tailwind 4, `@sveltejs/adapter-cloudflare` 10 (Workers + static
+assets), `cf` CLI.

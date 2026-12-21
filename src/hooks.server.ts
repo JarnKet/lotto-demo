@@ -6,7 +6,7 @@ const OPEN_PATHS = ['/login'];
 /** Password gate: the site can sell tickets with the agent's key, so it is never left open. */
 export const handle: Handle = async ({ event, resolve }) => {
 	const open = OPEN_PATHS.includes(event.url.pathname);
-	if (gateEnabled && !open && !tokenMatches(event.cookies.get(AUTH_COOKIE))) {
+	if (gateEnabled() && !open && !(await tokenMatches(event.cookies.get(AUTH_COOKIE)))) {
 		const next = event.url.pathname + event.url.search;
 		return new Response(null, {
 			status: 303,

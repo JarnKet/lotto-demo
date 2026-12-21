@@ -1,6 +1,5 @@
-import { randomUUID } from 'node:crypto';
 import { fail, redirect } from '@sveltejs/kit';
-import { configured, describeError, lotlinkpay, type Order } from '#lib/server/lotlinkpay.ts';
+import { isConfigured, describeError, lotlinkpay, type Order } from '#lib/server/lotlinkpay.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const PHONE_COOKIE = 'lotto_phone';
@@ -8,7 +7,7 @@ const MAX_LINES = 5;
 
 export const load: PageServerLoad = async ({ cookies }) => {
 	const phone = cookies.get(PHONE_COOKIE) ?? '';
-	if (!configured) return { phone, draw: null, drawError: null };
+	if (!isConfigured()) return { phone, draw: null, drawError: null };
 	try {
 		return { phone, draw: await lotlinkpay.latestDraw(1), drawError: null };
 	} catch (e) {
@@ -63,7 +62,7 @@ export const actions: Actions = {
 
 		// Our own sale id, created BEFORE the call. It is LotlinkPay's idempotency key: the client
 		// retries timeouts with this same value, so one click can never sell two tickets.
-		const agentOrderRef = `DEMO-${randomUUID()}`;
+		const agentOrderRef = `DEMO-${crypto.randomUUID()}`;
 
 		let order: Order;
 		try {

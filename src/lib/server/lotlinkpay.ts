@@ -1,5 +1,5 @@
-import { createHash, createHmac } from 'node:crypto';
 import { LP_BASE_URL, LP_KEY_ID, LP_SECRET } from '$app/env/private';
+import { hmacSha256Hex, sha256Hex } from './crypto.ts';
 
 /**
  * A small client for the LotlinkPay agent API.
@@ -135,7 +135,7 @@ export class LotlinkPayError extends Error {
 }
 
 /** True when all three settings exist. The UI shows a setup notice otherwise. */
-export const configured = Boolean(LP_BASE_URL && LP_KEY_ID && LP_SECRET);
+export const isConfigured = () => Boolean(LP_BASE_URL && LP_KEY_ID && LP_SECRET);
 
 /**
  * What the site is pointed at, for the banner. Anything that is not obviously UAT or local is
@@ -148,13 +148,15 @@ export function environment(): { host: string | null; isUat: boolean } {
 	return { host, isUat };
 }
 
-const sha256Hex = (s: string) => createHash('sha256').update(s).digest('hex');
-
-function sign(method: string, path: string, body: string, timestamp: number): string {
-	const payload = [LP_KEY_ID, String(timestamp), method.toUpperCase(), path, sha256Hex(body)].join(
-		'\n'
-	);
-	return createHmac('sha256', LP_SECRET!).update(payload).digest('hex');
+async function sign(method: string, path: string, body: string, timestamp: number) {
+	const payload = [
+		LP_KEY_ID,
+		String(timestamp),
+		method.toUpperCase(),
+		path,
+		await sha256Hex(body)
+	].join('\n');
+	return hmacSha256Hex(LP_SECRET!, payload);
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -165,7 +167,7 @@ async function send<T>(method: string, path: string, body: string): Promise<T> {
 		Accept: 'application/json',
 		'X-LP-Key-Id': LP_KEY_ID!,
 		'X-LP-Timestamp': String(timestamp),
-		'X-LP-Signature': sign(method, path, body, timestamp)
+		'X-LP-Signature': await sign(method, path, body, timestamp)
 	};
 	if (body) headers['Content-Type'] = 'application/json';
 
@@ -208,7 +210,7 @@ async function send<T>(method: string, path: string, body: string): Promise<T> {
 
 /** Signs and sends, retrying only retryable failures, always with the identical body. */
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-	if (!configured) {
+	if (!isConfigured()) {
 		throw new LotlinkPayError(
 			0,
 			'NOT_CONFIGURED',

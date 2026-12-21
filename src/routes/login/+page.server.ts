@@ -7,17 +7,17 @@ const safeNext = (next: string | null) =>
 	next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
 
 export const load: PageServerLoad = ({ url }) => {
-	if (!gateEnabled) redirect(303, '/');
+	if (!gateEnabled()) redirect(303, '/');
 	return { next: safeNext(url.searchParams.get('next')) };
 };
 
 export const actions: Actions = {
 	default: async ({ request, cookies, url }) => {
 		const form = await request.formData();
-		if (!passwordMatches(String(form.get('password') ?? ''))) {
+		if (!(await passwordMatches(String(form.get('password') ?? '')))) {
 			return fail(401, { error: 'ລະຫັດຜ່ານບໍ່ຖືກ' });
 		}
-		cookies.set(AUTH_COOKIE, authToken(), {
+		cookies.set(AUTH_COOKIE, await authToken(), {
 			path: '/',
 			httpOnly: true,
 			sameSite: 'lax',

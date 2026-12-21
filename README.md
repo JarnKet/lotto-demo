@@ -71,14 +71,32 @@ By hand: `npm run build && npx cf login && npm run deploy`.
 
 ```sh
 npm install
-cp .env.example .dev.vars   # fill in; .dev.vars is gitignored
-npm run dev
+cp .env.example .env   # fill in; .env is gitignored
+npm run dev            # http://localhost:5173
 npm run check
 ```
 
-For local runs the secrets must also be declared in `cloudflare.config.ts` with
-`bindings.secret()`, or the Worker will not see them. They are left out of the committed file so
-that a first deploy never fails on a secret that is not set yet.
+In dev mode `cloudflare.config.ts` declares no bindings, so every setting, `LP_BASE_URL`
+included, comes from `.env`.
+
+### Test the payment without a Lotlink draw
+
+LotlinkPay can stand in for Lotlink with an always-open draw (`LOTLINK_MODE=mock`). Run it on the
+same machine, then point this site at it:
+
+```sh
+# in the lotlinkpay repo
+cd deploy && LOTLINK_MODE=mock docker compose up -d --build
+
+# in this repo, .env:
+LP_BASE_URL=http://localhost:8090
+LP_KEY_ID=lp_test_la001        # DEV_SEED's agent LA001
+LP_SECRET=dev-secret-la001
+DEMO_PASSWORD=
+```
+
+The seeded agent has the FAKE bank (pays itself after a few seconds) and BCEL One on BCEL's
+published test merchant. Tickets are fake; the bank payment is whatever the chosen bank does.
 
 Stack: SvelteKit 3, Svelte 5, Tailwind 4, `@sveltejs/adapter-cloudflare` 10 (Workers + static
 assets), `cf` CLI.

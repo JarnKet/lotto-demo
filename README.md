@@ -63,7 +63,7 @@ The Worker is `lotto-demo`, served on the custom domain `lotto.jarnket.com` (dec
 Workers Builds (Cloudflare dashboard, connected to this repo) builds every push to `main`:
 
 - Build command: `npm run build`
-- Deploy command: `npm run deploy` (`cf deploy --prebuilt`)
+- Deploy command: `npm run deploy` (`cf deploy --prebuilt --force`; `--force` lets CI deploy over settings changed in the dashboard)
 
 By hand: `npm run build && npx cf login && npm run deploy`.
 

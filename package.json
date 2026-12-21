@@ -16,7 +16,7 @@
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "prettier --check .",
 		"format": "prettier --write .",
-		"deploy": "cf deploy --prebuilt"
+		"deploy": "cf deploy --prebuilt --force"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-cloudflare": "^10.0.0",

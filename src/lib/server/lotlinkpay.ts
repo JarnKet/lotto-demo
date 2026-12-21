@@ -266,6 +266,7 @@ export function describeError(e: unknown): { code: string; message: string } {
 		UNAUTHORIZED: 'ລາຍເຊັນບໍ່ຖືກ: ກວດ key id / secret ແລະ ໂມງຂອງເຊີບເວີ (±300 ວິນາທີ)',
 		VALIDATION: 'ຂໍ້ມູນບໍ່ຖືກຕ້ອງ',
 		DRAW_CLOSED: 'ງວດນີ້ປິດຂາຍແລ້ວ',
+		DRAW_UNAVAILABLE: 'Lotlink ຍັງບໍ່ມີງວດເປີດຂາຍຕອນນີ້ (ລໍຖ້າງວດໃໝ່)',
 		SOLD_OUT: 'ເລກທີ່ເລືອກຂາຍໝົດແລ້ວ, ບໍ່ມີອໍເດີຖືກສ້າງ',
 		LOTLINK_REJECTED: 'Lotlink ປະຕິເສດການຂາຍ',
 		LOTLINK_TIMEOUT: 'Lotlink ຕອບຊ້າເກີນໄປ',

@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+
+@theme {
+	--font-sans: 'Noto Sans Lao Looped', 'Noto Sans Lao', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html {
+	background: var(--color-slate-50);
+	color: var(--color-slate-900);
+}
